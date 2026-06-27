@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-tertiary: #1a1a2e;
+  --bg-card: #16162a;
+  --bg-card-hover: #1e1e3a;
+  --text-primary: #e4e4ec;
+  --text-secondary: #9494a8;
+  --text-muted: #6b6b80;
+  --accent-primary: #6c63ff;
+  --accent-primary-hover: #5a52e0;
+  --accent-secondary: #00d4aa;
+  --border-subtle: #2a2a40;
+  --border-focused: #6c63ff;
+  --error: #ff6b6b;
+  --error-bg: rgba(255, 107, 107, 0.1);
+  --success: #00d4aa;
+  --success-bg: rgba(0, 212, 170, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.grecaptcha-badge {
+  visibility: hidden !important;
+}
