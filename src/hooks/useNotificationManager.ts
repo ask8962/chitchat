@@ -13,11 +13,12 @@ import {
 
 export function useNotificationManager() {
   const { user } = useAuth();
+  const userId = user?.uid ?? null;
   const currentTokenRef = useRef<string | null>(null);
   const lastUidRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       // User logged out, attempt to remove the token
       if (currentTokenRef.current && lastUidRef.current) {
         removeToken(lastUidRef.current, currentTokenRef.current).catch(() => {});
@@ -26,17 +27,22 @@ export function useNotificationManager() {
       return;
     }
 
-    lastUidRef.current = user.uid;
+    let cancelled = false;
+    lastUidRef.current = userId;
 
     // Setup function for notifications
     const setupNotifications = async () => {
       try {
         const permission = await requestNotificationPermission();
+        if (cancelled) return;
+
         if (permission === "granted") {
           const token = await getFCMToken();
+          if (cancelled) return;
+
           if (token) {
             currentTokenRef.current = token;
-            await saveToken(user.uid, token);
+            await saveToken(userId, token);
           }
         }
       } catch (error) {
@@ -71,17 +77,23 @@ export function useNotificationManager() {
         new Notification(title, options);
       }
     }).then((unsub) => {
+      if (cancelled) {
+        unsub?.();
+        return;
+      }
+
       unsubscribeForeground = unsub;
     }).catch(console.error);
 
     return () => {
+      cancelled = true;
       if (unsubscribeForeground) {
         unsubscribeForeground();
       }
       // On unmount (if not logged out, just closing tab), we don't necessarily want to remove the token
       // We only remove the token when explicitly logged out, which is handled above by checking `!user`
     };
-  }, [user]); // Only run on user auth state changes to avoid unnecessary token fetches
+  }, [userId]); // Only run on user auth state changes to avoid unnecessary token fetches
 
   return null;
 }

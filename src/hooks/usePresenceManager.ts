@@ -7,26 +7,27 @@ import { setOnline, setOffline, setActiveChat, clearActiveChat } from "@/reposit
 
 export function usePresenceManager() {
   const { user } = useAuth();
+  const userId = user?.uid ?? null;
   const { selectedChatId } = useUIStore();
   const offlineTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isOnlineRef = useRef<boolean>(true); // track intended state to avoid duplicate writes
 
   // 1. Handle activeChatId updates
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     if (selectedChatId) {
-      setActiveChat(user.uid, selectedChatId).catch(console.error);
+      setActiveChat(userId, selectedChatId).catch(console.error);
     } else {
-      clearActiveChat(user.uid).catch(console.error);
+      clearActiveChat(userId).catch(console.error);
     }
-  }, [user, selectedChatId]);
+  }, [userId, selectedChatId]);
 
   // 2. Handle browser lifecycle events for online/offline presence
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     // Immediately mark as online when the hook mounts (user signs in / opens app)
-    setOnline(user.uid).catch(console.error);
+    setOnline(userId).catch(console.error);
     isOnlineRef.current = true;
 
     const goOnline = () => {
@@ -35,7 +36,7 @@ export function usePresenceManager() {
         offlineTimerRef.current = null;
       }
       if (!isOnlineRef.current) {
-        setOnline(user.uid).catch(console.error);
+        setOnline(userId).catch(console.error);
         isOnlineRef.current = true;
       }
     };
@@ -46,7 +47,7 @@ export function usePresenceManager() {
       
       // 45 seconds grace period for tab switching
       offlineTimerRef.current = setTimeout(() => {
-        setOffline(user.uid).catch(console.error);
+        setOffline(userId).catch(console.error);
         isOnlineRef.current = false;
         offlineTimerRef.current = null;
       }, 45000);
@@ -57,7 +58,7 @@ export function usePresenceManager() {
         clearTimeout(offlineTimerRef.current);
         offlineTimerRef.current = null;
       }
-      setOffline(user.uid).catch(console.error);
+      setOffline(userId).catch(console.error);
       isOnlineRef.current = false;
     };
 
@@ -94,7 +95,7 @@ export function usePresenceManager() {
       // Attempt to go offline immediately upon cleanup (e.g. component unmount/logout)
       goOfflineImmediate();
     };
-  }, [user]);
+  }, [userId]);
 
   return null;
 }

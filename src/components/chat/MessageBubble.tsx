@@ -7,6 +7,7 @@ import { File as FileIcon, X, RotateCcw } from "lucide-react";
 import { useUploadStore } from "@/store/uploadStore";
 import { processMessageUpload } from "@/lib/uploadManager";
 import { useAuth } from "@/hooks/useAuth";
+import { motion } from "framer-motion";
 
 interface MessageBubbleProps {
   message: Message;
@@ -28,24 +29,27 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
   }
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
       className={cn(
-        "flex w-full mb-3",
+        "mb-3 flex w-full",
         isOwnMessage ? "justify-end" : "justify-start"
       )}
     >
       <div
         className={cn(
-          "max-w-[85%] md:max-w-[70%] rounded-2xl px-4 py-2 relative shadow-sm",
+          "relative max-w-[85%] rounded-lg px-4 py-2.5 shadow-[0_12px_30px_rgba(0,0,0,0.18)] md:max-w-[68%]",
           isOwnMessage
-            ? "bg-[var(--accent-primary)] text-white rounded-tr-sm"
-            : "bg-[var(--bg-card)] text-[var(--text-primary)] rounded-tl-sm border border-[var(--border-subtle)]"
+            ? "rounded-tr-sm border border-[rgba(49,196,141,0.36)] bg-[linear-gradient(135deg,rgba(49,196,141,0.98),rgba(33,142,110,0.96))] text-[#04110c]"
+            : "rounded-tl-sm border border-white/10 bg-[rgba(255,255,255,0.065)] text-[var(--text-primary)] backdrop-blur-xl"
         )}
       >
         {/* Reply Preview placeholder */}
         {message.replyTo && (
-          <div className="mb-2 p-2 bg-black/10 rounded-lg text-sm border-l-4 border-white/50">
-            <span className="font-semibold text-xs block mb-1 opacity-90">
+          <div className="mb-2 rounded-md border-l-2 border-white/50 bg-black/10 p-2 text-sm">
+            <span className="mb-1 block text-xs font-semibold opacity-90">
               Replying to message
             </span>
             <span className="opacity-80 truncate block">
@@ -63,14 +67,14 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
                 const url = attachment.url || pending?.objectUrl;
                 
                 return (
-                  <div key={attachment.id} className="relative rounded-lg overflow-hidden border border-black/10 bg-black/5 min-w-[120px] max-w-full">
+                  <div key={attachment.id} className="relative min-w-[120px] max-w-full overflow-hidden rounded-lg border border-black/10 bg-black/5">
                     {attachment.type === 'image' && url ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img src={url} alt="Attachment" className="max-h-60 w-auto object-cover rounded-lg" />
                     ) : attachment.type === 'video' && url ? (
                       <video src={url} controls className="max-h-60 w-auto rounded-lg" />
                     ) : (
-                      <div className="flex items-center gap-2 p-3 bg-black/5 rounded-lg">
+                      <div className="flex items-center gap-2 rounded-lg bg-black/5 p-3">
                         <FileIcon size={24} className={isOwnMessage ? "text-white" : "text-gray-500"} />
                         <span className="text-sm truncate max-w-[150px]">{attachment.fileName}</span>
                       </div>
@@ -78,7 +82,7 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
 
                     {/* Progress Bar & Actions Overlay */}
                     {pending && pending.status !== "success" && (
-                      <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-2 p-4">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 p-4 backdrop-blur-sm">
                         {pending.status === "uploading" || pending.status === "pending" ? (
                           <>
                             <div className="w-full bg-white/30 rounded-full h-1.5 overflow-hidden">
@@ -92,7 +96,7 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
                                 if (pending.xhr) pending.xhr.abort();
                                 useUploadStore.getState().updateUpload(attachment.id, { status: "cancelled" });
                               }}
-                              className="bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 backdrop-blur-sm transition-colors"
+                              className="rounded-lg bg-black/50 p-1.5 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
                             >
                               <X size={16} />
                             </button>
@@ -107,7 +111,7 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
                                   processMessageUpload(message.chatId, message.id, user.uid, [attachment]).catch(console.error);
                                 }
                               }}
-                              className="bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 backdrop-blur-sm transition-colors"
+                              className="rounded-lg bg-black/50 p-1.5 text-white backdrop-blur-sm transition-colors hover:bg-black/70"
                             >
                               <RotateCcw size={16} />
                             </button>
@@ -122,7 +126,7 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
           )}
 
           {message.text && (
-            <span className="text-[15px] leading-relaxed break-words">
+            <span className="break-words text-[15px] leading-relaxed">
               {message.isDeleted ? (
                 <span className="italic opacity-70">This message was deleted</span>
               ) : (
@@ -131,11 +135,11 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
             </span>
           )}
           
-          <div className="flex items-center justify-end gap-1 mt-1">
+          <div className="mt-1.5 flex items-center justify-end gap-1">
             <span
               className={cn(
-                "text-[10px] uppercase font-medium",
-                isOwnMessage ? "text-white/70" : "text-[var(--text-muted)]"
+                "text-[10px] font-semibold uppercase",
+                isOwnMessage ? "text-[#073020]/70" : "text-[var(--text-muted)]"
               )}
             >
               {timeString}
@@ -143,12 +147,12 @@ export const MessageBubble = memo(function MessageBubble({ message, isOwnMessage
             {isOwnMessage && !message.isDeleted && (
               <MessageStatus 
                 status={message.status} 
-                className={isOwnMessage ? "text-white/80" : undefined}
+                className={isOwnMessage ? "text-[#073020]/80" : undefined}
               />
             )}
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 });

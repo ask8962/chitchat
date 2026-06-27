@@ -13,13 +13,14 @@ import { Virtuoso } from "react-virtuoso";
 
 export function ChatWindow() {
   const { user: currentUser } = useAuth();
+  const currentUserId = currentUser?.uid ?? null;
   const { selectedChatId } = useUIStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [limitCount, setLimitCount] = useState(50);
 
   useEffect(() => {
-    if (!selectedChatId || !currentUser) {
+    if (!selectedChatId || !currentUserId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMessages([]);
       setLimitCount(50);
@@ -30,17 +31,17 @@ export function ChatWindow() {
     const unsubscribe = listenToMessages(
       selectedChatId, 
       limitCount, 
-      currentUser.uid, 
+      currentUserId, 
       (fetchedMessages) => {
         setMessages(fetchedMessages);
         setLoading(false);
         // Mark conversation as read whenever new messages arrive
-        markConversationAsRead(selectedChatId, currentUser.uid).catch(() => {});
+        markConversationAsRead(selectedChatId, currentUserId).catch(() => {});
       }
     );
 
     return () => unsubscribe();
-  }, [selectedChatId, currentUser, limitCount]);
+  }, [selectedChatId, currentUserId, limitCount]);
 
   const loadMore = () => {
     setLimitCount((prev) => prev + 50);
@@ -51,28 +52,27 @@ export function ChatWindow() {
 
   if (!selectedChatId) {
     return (
-      <div className="hidden md:flex flex-col flex-1 h-full bg-[var(--bg-primary)]">
+      <div className="hidden h-full flex-1 flex-col bg-[rgba(8,10,13,0.62)] md:flex">
         <EmptyState type="no-selection" />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col flex-1 h-full bg-[var(--bg-primary)] relative">
+    <section className="relative flex h-full flex-1 flex-col overflow-hidden bg-[rgba(8,10,13,0.58)]">
       <ChatHeader chatId={selectedChatId} />
 
       {/* Messages Area */}
-      <div className="flex-1 relative bg-[var(--bg-primary)]">
-        {/* Background Pattern Placeholder */}
+      <div className="relative flex-1 bg-[linear-gradient(180deg,rgba(255,255,255,0.018),rgba(255,255,255,0)_28%),var(--bg-primary)]">
         <div 
-          className="absolute inset-0 opacity-[0.03] pointer-events-none" 
-          style={{ backgroundImage: 'radial-gradient(var(--text-primary) 1px, transparent 1px)', backgroundSize: '24px 24px' }} 
+          className="pointer-events-none absolute inset-0 opacity-[0.035]" 
+          style={{ backgroundImage: 'linear-gradient(var(--text-primary) 1px, transparent 1px), linear-gradient(90deg, var(--text-primary) 1px, transparent 1px)', backgroundSize: '40px 40px' }} 
         />
         
-        <div className="absolute inset-0 flex flex-col pt-4 px-4 md:px-8">
+        <div className="absolute inset-0 flex flex-col px-4 pt-5 md:px-8">
           {loading ? (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[var(--accent-primary)]"></div>
+            <div className="flex flex-1 items-center justify-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
             </div>
           ) : (
             <Virtuoso
@@ -87,7 +87,7 @@ export function ChatWindow() {
                   isOwnMessage={message.senderId === currentUser?.uid} 
                 />
               )}
-              style={{ height: '100%' }}
+              style={{ height: "100%" }}
               className="scrollbar-thin scrollbar-thumb-[var(--border-subtle)] scrollbar-track-transparent"
             />
           )}
@@ -95,6 +95,6 @@ export function ChatWindow() {
       </div>
 
       <BottomBar />
-    </div>
+    </section>
   );
 }

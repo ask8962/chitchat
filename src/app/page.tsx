@@ -9,6 +9,7 @@ import { ProfileDrawer } from "@/components/chat/ProfileDrawer";
 import { usePresenceManager } from "@/hooks/usePresenceManager";
 import { useNotificationManager } from "@/hooks/useNotificationManager";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -21,7 +22,7 @@ export default function Home() {
   if (loading) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-[var(--bg-primary)]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--accent-primary)]"></div>
+        <div className="h-12 w-12 rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)] animate-spin" />
       </div>
     );
   }
@@ -31,22 +32,29 @@ export default function Home() {
   }
 
   return (
-    <main className="flex h-screen w-screen overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans">
+    <main className="h-screen w-screen overflow-hidden bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans">
       {/* Desktop & Tablet Layout (3 columns) */}
-      <div className="hidden md:flex w-full h-full">
-        <Sidebar />
-        <div className="w-[320px] lg:w-[380px] h-full flex-shrink-0 relative">
-          <ProfileDrawer />
-          <ChatList />
+      <motion.div
+        initial={{ opacity: 0, y: 10, scale: 0.995 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        className="hidden h-full w-full p-3 md:flex"
+      >
+        <div className="flex h-full w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--glass-surface)] shadow-[var(--shadow-soft)] backdrop-blur-2xl">
+          <Sidebar />
+          <div className="relative h-full w-[340px] flex-shrink-0 lg:w-[396px]">
+            <ProfileDrawer />
+            <ChatList />
+          </div>
+          <ChatWindow />
         </div>
-        <ChatWindow />
-      </div>
+      </motion.div>
 
       {/* Mobile Layout */}
-      <div className="flex md:hidden w-full h-full relative">
+      <div className="relative flex h-full w-full overflow-hidden md:hidden">
         <div 
           className={cn(
-            "absolute inset-0 w-full h-full transition-transform duration-300",
+            "absolute inset-0 h-full w-full transition-transform duration-300 ease-out",
             mobileView && selectedChatId ? "-translate-x-full" : "translate-x-0"
           )}
         >
@@ -61,7 +69,7 @@ export default function Home() {
 
         <div 
           className={cn(
-            "absolute inset-0 w-full h-full transition-transform duration-300 bg-[var(--bg-primary)]",
+            "absolute inset-0 h-full w-full bg-[var(--bg-primary)] transition-transform duration-300 ease-out",
             mobileView && selectedChatId ? "translate-x-0" : "translate-x-full"
           )}
         >

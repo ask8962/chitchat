@@ -1,73 +1,188 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    function isOwner(uid) {
-      return isAuthenticated() && request.auth.uid == uid;
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function getChat(chatId) {
-      return get(/databases/$(database)/documents/chats/$(chatId));
+    function isChatParticipantData(chatData) {
+      return isAuthenticated() &&
+        chatData.participantUids is list &&
+        request.auth.uid in chatData.participantUids;
     }
 
-    function isParticipant(chatId) {
-      return isAuthenticated() && request.auth.uid in getChat(chatId).data.participantUids;
-    }
-    
-    function isResourceParticipant() {
-      return isAuthenticated() && request.auth.uid in resource.data.participantUids;
+    function chatPath(chatId) {
+      return /databases/$(database)/documents/chats/$(chatId);
     }
 
-    function isRequestParticipant() {
-      return isAuthenticated() && request.auth.uid in request.resource.data.participantUids;
+    function isChatParticipant(chatId) {
+      return exists(chatPath(chatId)) &&
+        isChatParticipantData(get(chatPath(chatId)).data);
     }
 
-    match /users/{uid} {
+    function validChatCreate() {
+      return request.resource.data.keys().hasAll([
+        "participants",
+        "participantUids",
+        "type",
+        "createdAt",
+        "updatedAt"
+      ]) &&
+        request.resource.data.participantUids is list &&
+        request.resource.data.participantUids.size() >= 2 &&
+        request.auth.uid in request.resource.data.participantUids &&
+        request.resource.data.type in ["direct", "group"];
+    }
+
+    function validMessageStatus(status) {
+      return status in [
+        "QUEUED",
+        "UPLOADING",
+        "SENT",
+        "DELIVERED",
+        "READ",
+        "FAILED",
+        "CANCELLED"
+      ];
+    }
+
+    function validMessageCreate(chatId, messageId) {
+      return isChatParticipant(chatId) &&
+        request.resource.data.keys().hasAll([
+          "id",
+          "chatId",
+          "senderId",
+          "text",
+          "attachments",
+          "status",
+          "replyTo",
+          "readBy",
+          "deliveredTo",
+          "isEdited",
+          "isDeleted",
+          "deletedAt",
+          "deletedFor",
+          "createdAt",
+          "updatedAt"
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          "id",
+          "chatId",
+          "senderId",
+          "text",
+          "attachments",
+          "status",
+          "replyTo",
+          "readBy",
+          "deliveredTo",
+          "isEdited",
+          "isDeleted",
+          "deletedAt",
+          "deletedFor",
+          "createdAt",
+          "updatedAt"
+        ]) &&
+        request.resource.data.id == messageId &&
+        request.resource.data.chatId == chatId &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() <= 1000 &&
+        request.resource.data.attachments is list &&
+        validMessageStatus(request.resource.data.status) &&
+        request.resource.data.readBy is list &&
+        request.auth.uid in request.resource.data.readBy &&
+        request.resource.data.deliveredTo is list &&
+        request.resource.data.deletedFor is list;
+    }
+
+    function messageIdentityUnchanged() {
+      return request.resource.data.id == resource.data.id &&
+        request.resource.data.chatId == resource.data.chatId &&
+        request.resource.data.senderId == resource.data.senderId &&
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function validMessageUpdate() {
+      return isChatParticipant(resource.data.chatId) &&
+        messageIdentityUnchanged() &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() <= 1000 &&
+        request.resource.data.attachments is list &&
+        validMessageStatus(request.resource.data.status) &&
+        request.resource.data.readBy is list &&
+        request.resource.data.deliveredTo is list &&
+        request.resource.data.deletedFor is list &&
+        (
+          (
+            resource.data.senderId == request.auth.uid &&
+            changedOnly([
+              "text",
+              "attachments",
+              "status",
+              "replyTo",
+              "readBy",
+              "deliveredTo",
+              "isEdited",
+              "isDeleted",
+              "deletedAt",
+              "deletedFor",
+              "updatedAt"
+            ])
+          ) ||
+          (
+            resource.data.senderId != request.auth.uid &&
+            changedOnly([
+              "status",
+              "readBy",
+              "deliveredTo",
+              "updatedAt"
+            ]) &&
+            request.resource.data.status in ["DELIVERED", "READ"]
+          )
+        );
+    }
+
+    match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create, update, delete: if isOwner(uid);
-      
+      allow create, update: if isOwner(userId) &&
+        request.resource.data.uid == userId;
+      allow delete: if false;
+
       match /devices/{token} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.token == token;
+        allow delete: if isOwner(userId);
       }
     }
 
     match /chats/{chatId} {
-      allow read: if isResourceParticipant();
-      allow create: if isRequestParticipant();
-      allow update: if isResourceParticipant() 
-                    && !('unreadCounts' in request.resource.data.diff(resource.data).affectedKeys())
-                    && !('lastMessage' in request.resource.data.diff(resource.data).affectedKeys())
-                    && !('updatedAt' in request.resource.data.diff(resource.data).affectedKeys())
-                    && !('lastMessageType' in request.resource.data.diff(resource.data).affectedKeys())
-                    && !('lastSenderUid' in request.resource.data.diff(resource.data).affectedKeys());
-      allow delete: false;
-      
+      allow read: if isChatParticipantData(resource.data);
+      allow create: if isAuthenticated() && validChatCreate();
+      allow update, delete: if false;
+
       match /messages/{messageId} {
-        allow read: if isParticipant(chatId);
-        
-        allow create: if isParticipant(chatId) 
-                      && request.resource.data.senderId == request.auth.uid
-                      && request.resource.data.chatId == chatId
-                      && 'createdAt' in request.resource.data
-                      && 'updatedAt' in request.resource.data;
-                      
-        allow update: if isParticipant(chatId)
-                      && request.resource.data.senderId == resource.data.senderId
-                      && request.resource.data.chatId == resource.data.chatId
-                      && request.resource.data.createdAt == resource.data.createdAt
-                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'isDeleted', 'status', 'updatedAt', 'isEdited', 'deletedAt', 'attachments', 'readBy', 'deliveredTo']);
-                      
-        allow delete: false;
+        allow read: if isChatParticipant(chatId);
+        allow create: if isAuthenticated() && validMessageCreate(chatId, messageId);
+        allow update: if isAuthenticated() && validMessageUpdate();
+        allow delete: if false;
       }
-      
-      match /typing/{uid} {
-        allow read: if isParticipant(chatId);
-        allow create, update, delete: if isOwner(uid);
+
+      match /typing/{userId} {
+        allow read: if isChatParticipant(chatId);
+        allow create, update: if isOwner(userId) &&
+          isChatParticipant(chatId) &&
+          request.resource.data.keys().hasOnly(["isTyping", "updatedAt"]) &&
+          request.resource.data.isTyping is bool;
+        allow delete: if isOwner(userId) && isChatParticipant(chatId);
       }
     }
   }

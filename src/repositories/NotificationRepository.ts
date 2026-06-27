@@ -25,7 +25,7 @@ export async function getFCMToken(): Promise<string | null> {
       vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
     });
     return token;
-  } catch (error) {
+  } catch {
     return null;
   }
 }

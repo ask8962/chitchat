@@ -1,23 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --bg-primary: #0a0a0f;
-  --bg-secondary: #12121a;
-  --bg-tertiary: #1a1a2e;
-  --bg-card: #16162a;
-  --bg-card-hover: #1e1e3a;
-  --text-primary: #e4e4ec;
-  --text-secondary: #9494a8;
-  --text-muted: #6b6b80;
-  --accent-primary: #6c63ff;
-  --accent-primary-hover: #5a52e0;
-  --accent-secondary: #00d4aa;
-  --border-subtle: #2a2a40;
-  --border-focused: #6c63ff;
+  --bg-primary: #080a0d;
+  --bg-secondary: #0e1116;
+  --bg-tertiary: #141922;
+  --bg-card: rgba(21, 26, 34, 0.78);
+  --bg-card-hover: rgba(32, 39, 50, 0.88);
+  --bg-elevated: rgba(18, 23, 30, 0.92);
+  --glass-surface: rgba(18, 24, 31, 0.74);
+  --glass-strong: rgba(26, 33, 42, 0.86);
+  --text-primary: #f1f5f3;
+  --text-secondary: #a2aea8;
+  --text-muted: #6f7c77;
+  --accent-primary: #31c48d;
+  --accent-primary-hover: #27ae7e;
+  --accent-secondary: #6bb7ff;
+  --accent-warm: #f4b860;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-focused: #31c48d;
   --error: #ff6b6b;
   --error-bg: rgba(255, 107, 107, 0.1);
-  --success: #00d4aa;
-  --success-bg: rgba(0, 212, 170, 0.1);
+  --success: #31c48d;
+  --success-bg: rgba(49, 196, 141, 0.12);
+  --shadow-soft: 0 24px 80px rgba(0, 0, 0, 0.36);
+  --shadow-card: 0 12px 36px rgba(0, 0, 0, 0.26);
 }
 
 * {
@@ -29,11 +35,55 @@
 html,
 body {
   height: 100%;
-  background-color: var(--bg-primary);
+  background:
+    linear-gradient(135deg, rgba(9, 13, 18, 0.98), rgba(10, 12, 15, 1) 42%, rgba(14, 20, 24, 0.98)),
+    var(--bg-primary);
   color: var(--text-primary);
-  font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    "Inter",
+    "SF Pro Display",
+    "Segoe UI",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overflow: hidden;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(49, 196, 141, 0.24);
+  color: var(--text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.18);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.3);
+  border: 3px solid transparent;
+  background-clip: padding-box;
 }
 
 .grecaptcha-badge {

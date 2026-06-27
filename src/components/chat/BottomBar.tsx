@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Paperclip, Smile, Mic, Send, X, File as FileIcon } from "lucide-react";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useUIStore } from "@/store/uiStore";
 import { useUploadStore } from "@/store/uploadStore";
@@ -16,6 +17,7 @@ import type { Chat, Attachment } from "@/types/models";
 
 export function BottomBar() {
   const { user } = useAuth();
+  const userId = user?.uid ?? null;
   const { selectedChatId } = useUIStore();
   const addUpload = useUploadStore(state => state.addUpload);
   const [text, setText] = useState("");
@@ -24,43 +26,53 @@ export function BottomBar() {
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isTypingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const selectedFilesRef = useRef(selectedFiles);
 
-  // Cleanup object URLs and typing on unmount or chat change
+  useEffect(() => {
+    selectedFilesRef.current = selectedFiles;
+  }, [selectedFiles]);
+
+  // Cleanup typing on unmount or chat/user change
   useEffect(() => {
     return () => {
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      if (isTypingRef.current && user && selectedChatId) {
-        setTypingStatus(selectedChatId, user.uid, false).catch(console.error);
+      if (isTypingRef.current && userId && selectedChatId) {
+        setTypingStatus(selectedChatId, userId, false).catch(console.error);
         isTypingRef.current = false;
       }
-      // Revoke preview object URLs
-      selectedFiles.forEach(f => URL.revokeObjectURL(f.objectUrl));
     };
-  }, [selectedChatId, user, selectedFiles]);
+  }, [selectedChatId, userId]);
+
+  // Revoke preview object URLs that are still owned by this component on unmount.
+  useEffect(() => {
+    return () => {
+      selectedFilesRef.current.forEach(f => URL.revokeObjectURL(f.objectUrl));
+    };
+  }, []);
 
   const handleTyping = (newText: string) => {
     setText(newText);
-    if (!user || !selectedChatId) return;
+    if (!userId || !selectedChatId) return;
 
     if (!isTypingRef.current) {
       isTypingRef.current = true;
-      setTypingStatus(selectedChatId, user.uid, true).catch(console.error);
+      setTypingStatus(selectedChatId, userId, true).catch(console.error);
     }
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
 
     typingTimeoutRef.current = setTimeout(() => {
       isTypingRef.current = false;
-      setTypingStatus(selectedChatId, user.uid, false).catch(console.error);
+      setTypingStatus(selectedChatId, userId, false).catch(console.error);
     }, 2000);
   };
 
   const handleBlur = () => {
-    if (!user || !selectedChatId) return;
+    if (!userId || !selectedChatId) return;
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     if (isTypingRef.current) {
       isTypingRef.current = false;
-      setTypingStatus(selectedChatId, user.uid, false).catch(console.error);
+      setTypingStatus(selectedChatId, userId, false).catch(console.error);
     }
   };
 
@@ -90,7 +102,7 @@ export function BottomBar() {
   };
 
   const handleSend = async () => {
-    if ((!text.trim() && selectedFiles.length === 0) || !user || !selectedChatId || !db) return;
+    if ((!text.trim() && selectedFiles.length === 0) || !userId || !selectedChatId || !db) return;
 
     const messageText = text.trim();
     const filesToSend = [...selectedFiles];
@@ -127,12 +139,12 @@ export function BottomBar() {
 
       const messageId = await sendMessage(selectedChatId, chat.participantUids, {
         chatId: selectedChatId,
-        senderId: user.uid,
+        senderId: userId,
         text: messageText,
         attachments,
         status: "QUEUED",
         replyTo: null,
-        readBy: [user.uid],
+        readBy: [userId],
         deliveredTo: [],
         isEdited: false,
         isDeleted: false,
@@ -141,7 +153,7 @@ export function BottomBar() {
       });
 
       if (attachments.length > 0) {
-        processMessageUpload(selectedChatId, messageId, user.uid, attachments).catch(console.error);
+        processMessageUpload(selectedChatId, messageId, userId, attachments).catch(console.error);
       }
 
     } catch (err) {
@@ -152,33 +164,43 @@ export function BottomBar() {
   };
 
   return (
-    <div className="flex flex-col bg-[var(--bg-secondary)] border-t border-[var(--border-subtle)]">
+    <footer className="flex flex-col border-t border-[var(--border-subtle)] bg-[rgba(13,17,22,0.82)] backdrop-blur-2xl">
       {/* Pending Attachments Preview Tray */}
-      {selectedFiles.length > 0 && (
-        <div className="flex gap-3 p-4 overflow-x-auto border-b border-[var(--border-subtle)]">
-          {selectedFiles.map((sf, idx) => (
-            <div key={idx} className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-center group">
-              {sf.type === 'image' ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={sf.objectUrl} alt="Preview" className="w-full h-full object-cover" />
-              ) : sf.type === 'video' ? (
-                <video src={sf.objectUrl} className="w-full h-full object-cover" />
-              ) : (
-                <FileIcon size={32} className="text-[var(--text-secondary)]" />
-              )}
-              <button 
-                onClick={() => removeFile(idx)}
-                className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none"
-              >
-                <X size={14} />
-              </button>
+      <AnimatePresence>
+        {selectedFiles.length > 0 && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden border-b border-[var(--border-subtle)]"
+          >
+            <div className="flex gap-3 overflow-x-auto p-4">
+              {selectedFiles.map((sf, idx) => (
+                <div key={idx} className="group relative flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[var(--bg-card)]">
+                  {sf.type === "image" ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={sf.objectUrl} alt="Preview" className="h-full w-full object-cover" />
+                  ) : sf.type === "video" ? (
+                    <video src={sf.objectUrl} className="h-full w-full object-cover" />
+                  ) : (
+                    <FileIcon size={32} className="text-[var(--text-secondary)]" />
+                  )}
+                  <button
+                    onClick={() => removeFile(idx)}
+                    className="absolute right-1 top-1 rounded-lg bg-black/60 p-1 text-white opacity-0 transition-opacity hover:bg-black/75 focus:outline-none group-hover:opacity-100"
+                    aria-label="Remove attachment"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <Tooltip.Provider>
-        <div className="flex items-center gap-2 px-4 py-3">
+        <div className="flex items-center gap-2 px-4 py-3 md:px-5 md:py-4">
           
           <input 
             type="file" 
@@ -191,26 +213,27 @@ export function BottomBar() {
 
           <Tooltip.Root>
             <Tooltip.Trigger asChild>
-              <button className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]">
-                <Smile size={24} />
+              <button className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]">
+                <Smile size={21} />
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
-              <Tooltip.Content className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded-md shadow-lg" sideOffset={5}>
-                Emojis available soon.
-                <Tooltip.Arrow className="fill-gray-800" />
+              <Tooltip.Content className="rounded-md border border-white/10 bg-[var(--bg-elevated)] px-3 py-1.5 text-sm text-white shadow-lg" sideOffset={6}>
+                Emoji
+                <Tooltip.Arrow className="fill-[var(--bg-elevated)]" />
               </Tooltip.Content>
             </Tooltip.Portal>
           </Tooltip.Root>
 
           <button 
             onClick={() => fileInputRef.current?.click()}
-            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+            aria-label="Attach file"
           >
-            <Paperclip size={24} />
+            <Paperclip size={21} />
           </button>
 
-          <div className="flex-1 flex items-center bg-[var(--bg-card)] rounded-xl pr-2 border border-transparent focus-within:border-[var(--accent-primary)] transition-colors">
+          <div className="flex flex-1 items-center rounded-lg border border-white/10 bg-[rgba(255,255,255,0.055)] pr-2 transition-colors focus-within:border-[rgba(49,196,141,0.6)] focus-within:bg-[rgba(255,255,255,0.075)]">
             <input
               type="text"
               placeholder="Type a message"
@@ -223,28 +246,31 @@ export function BottomBar() {
                   handleSend();
                 }
               }}
-              className="w-full bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] px-4 py-2.5 outline-none"
+              className="w-full bg-transparent px-4 py-3 text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
             />
           </div>
 
           {(text.trim() || selectedFiles.length > 0) ? (
-            <button 
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
               onClick={handleSend}
-              className="p-2 text-[var(--accent-primary)] hover:bg-[var(--bg-card-hover)] transition-colors rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+              className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-[#04110c] shadow-[0_12px_28px_rgba(49,196,141,0.24)] transition-colors hover:bg-[var(--accent-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+              aria-label="Send message"
             >
-              <Send size={24} className="ml-1" />
-            </button>
+              <Send size={20} className="ml-0.5" />
+            </motion.button>
           ) : (
             <Tooltip.Root>
               <Tooltip.Trigger asChild>
-                <button className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]">
-                  <Mic size={24} />
+                <button className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]">
+                  <Mic size={21} />
                 </button>
               </Tooltip.Trigger>
               <Tooltip.Portal>
-                <Tooltip.Content className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded-md shadow-lg" sideOffset={5}>
-                  Voice notes available soon.
-                  <Tooltip.Arrow className="fill-gray-800" />
+                <Tooltip.Content className="rounded-md border border-white/10 bg-[var(--bg-elevated)] px-3 py-1.5 text-sm text-white shadow-lg" sideOffset={6}>
+                  Voice
+                  <Tooltip.Arrow className="fill-[var(--bg-elevated)]" />
                 </Tooltip.Content>
               </Tooltip.Portal>
             </Tooltip.Root>
@@ -252,6 +278,6 @@ export function BottomBar() {
 
         </div>
       </Tooltip.Provider>
-    </div>
+    </footer>
   );
 }

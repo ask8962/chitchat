@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { MessageSquareOff, MessagesSquare } from "lucide-react";
+import { MessageSquareOff, MessagesSquare, ShieldCheck, Sparkles } from "lucide-react";
 
 interface EmptyStateProps {
   type: "no-chats" | "no-selection";
@@ -7,22 +7,26 @@ interface EmptyStateProps {
 
 export function EmptyState({ type }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full bg-[var(--bg-primary)] p-8 text-center select-none">
+    <div className="flex h-full w-full select-none flex-col items-center justify-center bg-[rgba(8,10,13,0.5)] p-8 text-center">
       <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
-        className="flex flex-col items-center"
+        initial={{ opacity: 0, y: 14, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        className="flex max-w-lg flex-col items-center"
       >
         {type === "no-selection" ? (
           <>
-            <div className="w-48 h-48 mb-8 flex items-center justify-center rounded-full bg-[var(--bg-card)]">
-              <MessagesSquare size={64} className="text-[var(--accent-primary)] opacity-80" />
+            <div className="mb-8 flex h-40 w-40 items-center justify-center rounded-lg border border-white/10 bg-[var(--glass-strong)] shadow-[var(--shadow-card)] backdrop-blur-xl">
+              <MessagesSquare size={58} className="text-[var(--accent-primary)]" />
             </div>
-            <h2 className="text-3xl font-light text-[var(--text-primary)] mb-4">
+            <div className="mb-3 flex items-center gap-2 rounded-md border border-white/10 bg-[rgba(255,255,255,0.045)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+              <ShieldCheck size={14} className="text-[var(--accent-primary)]" />
+              Synced workspace
+            </div>
+            <h2 className="mb-4 text-4xl font-semibold tracking-tight text-[var(--text-primary)]">
               ChitChat Web
             </h2>
-            <p className="text-[var(--text-secondary)] text-sm max-w-md leading-relaxed">
+            <p className="max-w-md text-sm leading-6 text-[var(--text-secondary)]">
               Send and receive messages without keeping your phone online.
               <br />
               Select a chat from the sidebar to start messaging.
@@ -30,13 +34,17 @@ export function EmptyState({ type }: EmptyStateProps) {
           </>
         ) : (
           <>
-            <div className="w-32 h-32 mb-6 flex items-center justify-center rounded-full bg-[var(--bg-card)]">
-              <MessageSquareOff size={48} className="text-[var(--text-muted)]" />
+            <div className="mb-6 flex h-28 w-28 items-center justify-center rounded-lg border border-white/10 bg-[var(--glass-strong)] shadow-[var(--shadow-card)]">
+              <MessageSquareOff size={42} className="text-[var(--text-muted)]" />
             </div>
-            <h2 className="text-xl font-medium text-[var(--text-primary)] mb-2">
+            <div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+              <Sparkles size={14} />
+              Inbox
+            </div>
+            <h2 className="mb-2 text-xl font-semibold text-[var(--text-primary)]">
               No chats found
             </h2>
-            <p className="text-[var(--text-secondary)] text-sm">
+            <p className="text-sm text-[var(--text-secondary)]">
               Start a new conversation to see it here.
             </p>
           </>

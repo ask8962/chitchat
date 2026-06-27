@@ -16,19 +16,27 @@ interface ChatListItemProps {
 
 export function ChatListItem({ chat }: ChatListItemProps) {
   const { user: currentUser } = useAuth();
+  const currentUserId = currentUser?.uid ?? null;
   const { selectedChatId, setSelectedChatId, setMobileView } = useUIStore();
   const [otherUser, setOtherUser] = useState<User | null>(null);
 
   useEffect(() => {
-    if (!currentUser || chat.type !== "direct") return;
-    const otherUid = chat.participantUids.find((uid) => uid !== currentUser.uid);
+    if (!currentUserId || chat.type !== "direct") return;
+
+    let cancelled = false;
+    const otherUid = chat.participantUids.find((uid) => uid !== currentUserId);
     if (otherUid) {
-      getUserProfile(otherUid).then(setOtherUser);
+      getUserProfile(otherUid).then((profile) => {
+        if (!cancelled) setOtherUser(profile);
+      });
     }
-  }, [chat, currentUser]);
+    return () => {
+      cancelled = true;
+    };
+  }, [chat, currentUserId]);
 
   const isSelected = selectedChatId === chat.id;
-  const unreadCount = currentUser ? chat.unreadCounts[currentUser.uid] || 0 : 0;
+  const unreadCount = currentUserId ? chat.unreadCounts[currentUserId] || 0 : 0;
   
   // Basic date formatting
   let timeString = "";
@@ -52,8 +60,10 @@ export function ChatListItem({ chat }: ChatListItemProps) {
     <div
       onClick={handleClick}
       className={cn(
-        "flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b border-[var(--border-subtle)]",
-        isSelected ? "bg-[var(--bg-card-hover)]" : "hover:bg-[var(--bg-card)]"
+        "group mb-2 flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 transition-all duration-200",
+        isSelected
+          ? "border-[rgba(49,196,141,0.34)] bg-[rgba(49,196,141,0.12)] shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+          : "border-transparent bg-transparent hover:border-white/10 hover:bg-[rgba(255,255,255,0.045)]"
       )}
     >
       <Avatar
@@ -63,22 +73,22 @@ export function ChatListItem({ chat }: ChatListItemProps) {
         online={isOnline}
       />
       
-      <div className="flex-1 min-w-0">
-        <div className="flex justify-between items-baseline mb-0.5">
-          <h3 className="font-medium text-[var(--text-primary)] truncate pr-2">
+      <div className="min-w-0 flex-1">
+        <div className="mb-1 flex items-baseline justify-between">
+          <h3 className="truncate pr-2 text-[15px] font-semibold text-[var(--text-primary)]">
             {name}
           </h3>
           <span className={cn(
-            "text-xs flex-shrink-0",
-            unreadCount > 0 ? "text-[var(--accent-primary)] font-medium" : "text-[var(--text-secondary)]"
+            "flex-shrink-0 text-[11px] font-medium",
+            unreadCount > 0 ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"
           )}>
             {timeString}
           </span>
         </div>
         
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-1 text-[var(--text-secondary)] text-sm truncate pr-2">
-            {chat.lastMessage && chat.lastMessage.senderId === currentUser?.uid && (
+        <div className="flex items-center justify-between">
+          <div className="flex min-w-0 items-center gap-1 truncate pr-2 text-sm text-[var(--text-secondary)]">
+            {chat.lastMessage && chat.lastMessage.senderId === currentUserId && (
               <MessageStatus status="READ" className="flex-shrink-0" /> // Simplified for UI only phase
             )}
             <span className="truncate">
@@ -87,8 +97,8 @@ export function ChatListItem({ chat }: ChatListItemProps) {
           </div>
           
           {unreadCount > 0 && (
-            <div className="w-5 h-5 rounded-full bg-[var(--accent-primary)] flex items-center justify-center flex-shrink-0">
-              <span className="text-white text-[10px] font-bold">
+            <div className="flex h-5 min-w-5 flex-shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1.5 shadow-[0_0_16px_rgba(49,196,141,0.35)]">
+              <span className="text-[10px] font-bold text-[#06110d]">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             </div>

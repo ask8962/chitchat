@@ -10,40 +10,45 @@ import {
 import type { User } from "@/types/models";
 
 /**
+ * Helper to safely update a user, or create it if missing.
+ */
+async function safeUpdateUser(uid: string, data: Partial<User>) {
+  if (!db) return;
+  const userRef = doc(db, "users", uid);
+  const snap = await getDoc(userRef);
+  if (snap.exists()) {
+    await updateDoc(userRef, {
+      ...data,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    await setDoc(userRef, {
+      uid,
+      displayName: null,
+      email: null,
+      phoneNumber: null,
+      photoURL: null,
+      online: true,
+      lastSeen: serverTimestamp(),
+      activeChatId: null,
+      createdAt: serverTimestamp(),
+      ...data,
+      updatedAt: serverTimestamp(),
+    });
+  }
+}
+
+/**
  * Creates a user profile on first login (if not exists), or merges new profile data.
  * Always sets/updates timestamps using firestore serverTimestamp().
  */
 export async function createOrUpdateProfile(
   uid: string,
   profileData: Partial<
-    Omit<User, "uid" | "createdAt" | "updatedAt" | "online" | "lastSeen">
+    Omit<User, "uid" | "createdAt" | "updatedAt" | "online" | "lastSeen" | "activeChatId">
   >
 ): Promise<void> {
-  if (!db) {
-    throw new Error("Firestore is not initialized. Check configuration.");
-  }
-  const userRef = doc(db, "users", uid);
-  const now = serverTimestamp();
-
-  const userSnap = await getDoc(userRef);
-  if (!userSnap.exists()) {
-    await setDoc(userRef, {
-      uid,
-      displayName: profileData.displayName ?? null,
-      email: profileData.email ?? null,
-      phoneNumber: profileData.phoneNumber ?? null,
-      photoURL: profileData.photoURL ?? null,
-      online: true,
-      lastSeen: now,
-      createdAt: now,
-      updatedAt: now,
-    });
-  } else {
-    await updateDoc(userRef, {
-      ...profileData,
-      updatedAt: now,
-    });
-  }
+  await safeUpdateUser(uid, profileData);
 }
 
 /**
@@ -78,7 +83,8 @@ export function listenToUserProfile(
         callback(snap.data() as User);
       }
     },
-    () => {
+    (err) => {
+      console.error("listenToUserProfile error:", err);
       callback(null);
     }
   );
@@ -86,18 +92,14 @@ export function listenToUserProfile(
 
 /**
  * Updates a user's presence status (online/offline) and lastSeen time.
- * (Kept for backwards compatibility if needed, but replaced by specific methods below)
  */
 export async function updateUserPresence(
   uid: string,
   online: boolean
 ): Promise<void> {
-  if (!db) return;
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
+  await safeUpdateUser(uid, {
     online,
     lastSeen: serverTimestamp(),
-    updatedAt: serverTimestamp(),
   });
 }
 
@@ -105,24 +107,16 @@ export async function updateUserPresence(
  * Sets the user as online.
  */
 export async function setOnline(uid: string): Promise<void> {
-  if (!db) return;
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
-    online: true,
-    updatedAt: serverTimestamp(),
-  });
+  await safeUpdateUser(uid, { online: true });
 }
 
 /**
  * Sets the user as offline and updates lastSeen.
  */
 export async function setOffline(uid: string): Promise<void> {
-  if (!db) return;
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
+  await safeUpdateUser(uid, {
     online: false,
     lastSeen: serverTimestamp(),
-    updatedAt: serverTimestamp(),
   });
 }
 
@@ -130,24 +124,14 @@ export async function setOffline(uid: string): Promise<void> {
  * Sets the user's active chat.
  */
 export async function setActiveChat(uid: string, chatId: string): Promise<void> {
-  if (!db) return;
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
-    activeChatId: chatId,
-    updatedAt: serverTimestamp(),
-  });
+  await safeUpdateUser(uid, { activeChatId: chatId });
 }
 
 /**
  * Clears the user's active chat.
  */
 export async function clearActiveChat(uid: string): Promise<void> {
-  if (!db) return;
-  const userRef = doc(db, "users", uid);
-  await updateDoc(userRef, {
-    activeChatId: null,
-    updatedAt: serverTimestamp(),
-  });
+  await safeUpdateUser(uid, { activeChatId: null });
 }
 
 /**

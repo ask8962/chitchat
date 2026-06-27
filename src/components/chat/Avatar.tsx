@@ -10,10 +10,10 @@ interface AvatarProps {
 }
 
 const sizeClasses = {
-  sm: "w-8 h-8 text-xs",
-  md: "w-10 h-10 text-sm",
-  lg: "w-12 h-12 text-base",
-  xl: "w-16 h-16 text-lg",
+  sm: "h-8 w-8 text-xs",
+  md: "h-10 w-10 text-sm",
+  lg: "h-12 w-12 text-base",
+  xl: "h-16 w-16 text-lg",
 };
 
 export function Avatar({
@@ -33,7 +33,8 @@ export function Avatar({
     >
       <div
         className={cn(
-          "relative flex items-center justify-center overflow-hidden rounded-full bg-[var(--accent-primary)] font-semibold text-white cursor-pointer select-none",
+          "relative flex items-center justify-center overflow-hidden rounded-full bg-[linear-gradient(135deg,var(--accent-primary),var(--accent-secondary))] font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/10 select-none transition-transform duration-200",
+          onClick && "cursor-pointer hover:scale-105",
           sizeClasses[size]
         )}
       >
@@ -48,7 +49,7 @@ export function Avatar({
         <span
           className={cn(
             "absolute bottom-0 right-0 block rounded-full ring-2 ring-[var(--bg-primary)]",
-            online ? "bg-green-500" : "bg-gray-400",
+            online ? "bg-[var(--success)] shadow-[0_0_14px_rgba(49,196,141,0.65)]" : "bg-slate-500",
             size === "sm" ? "h-2 w-2" : size === "md" ? "h-2.5 w-2.5" : "h-3 w-3"
           )}
         />

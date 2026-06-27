@@ -24,13 +24,13 @@ export function ThemeToggle() {
 
   return (
     <motion.button
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
+      whileHover={{ y: -1 }}
+      whileTap={{ scale: 0.96 }}
       onClick={toggleTheme}
-      className="p-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+      className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
       aria-label="Toggle Theme"
     >
-      {nextTheme === "dark" ? <Sun size={24} /> : <Moon size={24} />}
+      {nextTheme === "dark" ? <Sun size={21} /> : <Moon size={21} />}
     </motion.button>
   );
 }

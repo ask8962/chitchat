@@ -1,5 +1,5 @@
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
+import { getAuth, type Auth } from "firebase/auth";
 import {
   initializeFirestore,
   persistentLocalCache,
@@ -17,29 +17,54 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const hasFirebaseKeys =
-  typeof window !== "undefined"
-    ? !!firebaseConfig.apiKey
-    : !!firebaseConfig.apiKey && firebaseConfig.apiKey !== "";
+type FirebaseSingleton = {
+  app: FirebaseApp | null;
+  auth: Auth | null;
+  db: Firestore | null;
+};
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+const globalFirebase = globalThis as typeof globalThis & {
+  __chitchatFirebase?: FirebaseSingleton;
+};
 
-// Initialize Auth safely
-const auth = hasFirebaseKeys
-  ? getAuth(app)
-  : (null as unknown as ReturnType<typeof getAuth>);
+const singleton =
+  globalFirebase.__chitchatFirebase ??
+  (globalFirebase.__chitchatFirebase = {
+    app: null,
+    auth: null,
+    db: null,
+  });
 
-// Initialize Firestore safely using Firebase v11 persistent local cache
-const db = hasFirebaseKeys
-  ? initializeFirestore(app, {
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager(),
-      }),
-    })
-  : (null as unknown as Firestore);
+const hasFirebaseKeys = [
+  firebaseConfig.apiKey,
+  firebaseConfig.authDomain,
+  firebaseConfig.projectId,
+  firebaseConfig.appId,
+].every(Boolean);
+
+if (hasFirebaseKeys && !singleton.app) {
+  singleton.app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+}
+
+if (singleton.app && !singleton.auth) {
+  singleton.auth = getAuth(singleton.app);
+}
+
+if (singleton.app && !singleton.db) {
+  singleton.db = initializeFirestore(singleton.app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
+}
+
+const app = singleton.app;
+const auth = singleton.auth;
+const db = singleton.db;
 
 const getMessagingInstance = async () => {
   if (
+    app &&
     hasFirebaseKeys &&
     typeof window !== "undefined" &&
     (await isSupported())
